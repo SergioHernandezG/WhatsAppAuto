@@ -33,37 +33,35 @@ respondidos_por_chat = {}
 
 while True:
     try:
-        cerrar_popup()  # Intenta cerrar el popup antes de buscar chats
-        chats = driver.find_elements(By.XPATH, '//div[@role="row"]')
-        for i in range(len(chats)):
-            cerrar_popup()  # Intenta cerrar el popup antes de cada click
-            chats = driver.find_elements(By.XPATH, '//div[@role="row"]')  # Refresca la lista de chats
+        cerrar_popup()
+        # Intenta obtener mensajes y número del chat activo
+        try:
+            mensajes = driver.find_elements(By.XPATH, '//div[contains(@class,"message-in")]')
+            numero = driver.find_element(By.XPATH, '//header//span[@dir="auto"]').text
+        except Exception:
+            # Si no hay chat activo, espera y sigue
+            time.sleep(1)
+            continue
+
+        if mensajes:
+            ultimo_mensaje = mensajes[-1]
             try:
-                chats[i].click()
-                time.sleep(3)
-                mensajes = driver.find_elements(By.XPATH, '//div[contains(@class,"message-in")]')
-                numero = driver.find_element(By.XPATH, '//header//span[@dir="auto"]').text
-                ult_hola = None
-                for mensaje in mensajes[::-1]:
-                    try:
-                        texto = mensaje.find_element(By.XPATH, './/span[contains(@class,"selectable-text")]').text
-                        if texto.strip().lower() == "hola":
-                            ult_hola = texto
-                            break
-                    except Exception:
-                        continue
-                if ult_hola and respondidos_por_chat.get(numero) != ult_hola:
+                texto = ultimo_mensaje.find_element(By.XPATH, './/span[contains(@class,"selectable-text")]').text
+                # Solo responde si el último mensaje es "hola" y no se ha respondido ese "hola"
+                if texto.strip().lower() == "hola" and respondidos_por_chat.get(numero) != texto:
                     input_box = driver.find_element(By.XPATH, '//footer//div[@contenteditable="true"]')
                     input_box.send_keys("mangucho")
                     input_box.send_keys(Keys.ENTER)
                     print(f"Respondido a {numero} con 'mangucho'")
-                    respondidos_por_chat[numero] = ult_hola
+                    respondidos_por_chat[numero] = texto
                     time.sleep(1)
-            except Exception as e:
-                print("Error chat:", e)
-        time.sleep(10)
+                # Si el último mensaje no es "hola" o ya se respondió, no hace nada
+            except Exception:
+                pass
+        time.sleep(1)
     except Exception as e:
         print("Error general:", e)
-        break
+        # No break, sigue funcionando
+        time.sleep(1)
 
 driver.quit()
