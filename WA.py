@@ -57,54 +57,55 @@ estado_chat = {}
 while True:
     try:
         cerrar_popup()
-        try:
-            mensajes = driver.find_elements(By.XPATH, '//div[contains(@class,"message-in")]')
-            numero = driver.find_element(By.XPATH, '//header//span[@dir="auto"]').text
-        except Exception:
-            time.sleep(1)
-            continue
 
-        if mensajes:
-            ultimo_mensaje = mensajes[-1]
+        # Encuentra todos los chats con mensajes no leídos
+        chats_no_leidos = driver.find_elements(By.XPATH, '//span[@aria-label="1 unread message"]')
+        for chat_unread in chats_no_leidos:
+            # Selecciona el chat
+            chat_unread.click()
+            time.sleep(1)  # espera que cargue el chat
+
             try:
-                texto = ultimo_mensaje.find_element(By.XPATH, './/span[contains(@class,"selectable-text")]').text.strip()
-                estado = estado_chat.get(numero, "menu_principal")
-
-                input_box = driver.find_element(By.XPATH, '//footer//div[@contenteditable="true"]')
-
-                # Si está en el menú principal
-                if estado == "menu_principal":
-                    # Solo envía el menú si el usuario envió un mensaje nuevo y no es una opción válida
-                    if respondidos_por_chat.get(numero) != texto and texto not in submenus:
-                        input_box.send_keys(menu_principal)
-                        input_box.send_keys(Keys.ENTER)
-                        print(f"Menú principal enviado a {numero}")
-                        respondidos_por_chat[numero] = texto
-                    # Si el usuario selecciona una opción válida, muestra solo el submenú
-                    if texto in submenus and respondidos_por_chat.get(numero) != texto:
-                        input_box.send_keys(submenus[texto])
-                        input_box.send_keys(Keys.ENTER)
-                        print(f"Submenú '{texto}' enviado a {numero}")
-                        estado_chat[numero] = texto
-                        respondidos_por_chat[numero] = texto
-                # Si está en un submenú
-                elif estado in submenus:
-                    # Si el usuario envía "0", regresa al menú principal
-                    if texto == "0" and respondidos_por_chat.get(numero) != texto:
-                        input_box.send_keys(menu_principal)
-                        input_box.send_keys(Keys.ENTER)
-                        print(f"Regresó al menú principal {numero}")
-                        estado_chat[numero] = "menu_principal"
-                        respondidos_por_chat[numero] = texto
-                    # Si el usuario envía otro número, puedes agregar lógica aquí para más acciones
-                    elif respondidos_por_chat.get(numero) != texto:
-                        input_box.send_keys("Opción recibida. Si desea regresar al menú principal, envíe 0.")
-                        input_box.send_keys(Keys.ENTER)
-                        respondidos_por_chat[numero] = texto
-
+                numero = driver.find_element(By.XPATH, '//header//span[@dir="auto"]').text
+                mensajes = driver.find_elements(By.XPATH, '//div[contains(@class,"message-in")]')
             except Exception:
-                pass
+                continue
+
+            if mensajes:
+                ultimo_mensaje = mensajes[-1]
+                try:
+                    texto = ultimo_mensaje.find_element(By.XPATH, './/span[contains(@class,"selectable-text")]').text.strip()
+                    estado = estado_chat.get(numero, "menu_principal")
+
+                    input_box = driver.find_element(By.XPATH, '//footer//div[@contenteditable="true"]')
+
+                    # Lógica de respuesta (igual que tu código original)
+                    if estado == "menu_principal":
+                        if respondidos_por_chat.get(numero) != texto and texto not in submenus:
+                            input_box.send_keys(menu_principal)
+                            input_box.send_keys(Keys.ENTER)
+                            respondidos_por_chat[numero] = texto
+                        if texto in submenus and respondidos_por_chat.get(numero) != texto:
+                            input_box.send_keys(submenus[texto])
+                            input_box.send_keys(Keys.ENTER)
+                            estado_chat[numero] = texto
+                            respondidos_por_chat[numero] = texto
+                    elif estado in submenus:
+                        if texto == "0" and respondidos_por_chat.get(numero) != texto:
+                            input_box.send_keys(menu_principal)
+                            input_box.send_keys(Keys.ENTER)
+                            estado_chat[numero] = "menu_principal"
+                            respondidos_por_chat[numero] = texto
+                        elif respondidos_por_chat.get(numero) != texto:
+                            input_box.send_keys("Opción recibida. Si desea regresar al menú principal, envíe 0.")
+                            input_box.send_keys(Keys.ENTER)
+                            respondidos_por_chat[numero] = texto
+
+                except Exception:
+                    pass
+
         time.sleep(1)
+
     except Exception as e:
         print("Error general:", e)
         time.sleep(1)
